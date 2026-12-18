@@ -6,16 +6,17 @@ English weekly briefing and technical note for the 2025 operating year. The thre
 
 | File | Pages | Purpose |
 | --- | ---: | --- |
-| `main.tex` | 13 | Audience slides with clickable public-source links |
-| `presenter.tex` | 13 | The same slides on the left, with English speaking notes and sources on the right. Hyperlinks are disabled for this two-screen layout. |
+| `main.tex` | 15 | Audience slides with clickable public-source links |
+| `presenter.tex` | 15 | The same slides on the left, with English speaking notes and sources on the right. Hyperlinks are disabled for this two-screen layout. |
 | `theory.tex` | 15 | Standalone derivation, numerical examples, diagnostics and research questions |
 
 | Slides | Corresponding pages in the technical note |
 | --- | --- |
 | 1–3 | 1–2. Scope, comparison cases and data sources |
-| 4–6 | 3–6. Load and interchange shares, resource profiles, projection and energy accounting |
-| 7–9 | 7–12. Sensitivities, spatial allocation, unit trajectories, ramp screening and AC verification |
-| 10–13 | 13–15. Common-sample errors, identifiability, current sensitivity and validation design |
+| 4–7 | 3–6. Load and interchange shares, resource profiles, projection and energy accounting |
+| 8–9 | 7–8. AC sensitivities, the offset relative to the prior and the quadratic interface residual |
+| 10–11 | 8–12. Spatial allocation, unit trajectories, ramp screening and AC verification |
+| 12–15 | 13–15. Common-sample errors, identifiability, current sensitivity and validation design |
 
 ## Build the PDFs
 
@@ -57,7 +58,7 @@ The labels below allow an audit of archived filenames. Intermediate runs appear 
 | Stage 2 | `cems` refits 291 unit trajectories with a CEMS weight of one and hard modeled ramp limits. |
 | Weight sensitivity | `ramp_only` uses zero and `cems9` uses nine. Both retain ramp limits. |
 
-The energy-reconciled schedule (`joint`) supplies the physical prior for the spatial fit. The first derivatives use a preliminary flow fit (`observed`). The first spatial solution (`direct`) supplies updated derivatives for two load-share passes. The first pass (`curve`) provides month-boundary share targets for the final spatial pass. Stage 2 uses the final Stage 1 solution for both the dispatch penalty center and the AC expansion. The rounds within the unit QP add ramp constraints while keeping those derivatives fixed.
+The earlier energy schedule (`combined`) is the reference for the second monthly solve. The energy-reconciled schedule (`joint`) supplies the physical prior for the spatial fit. The first derivatives use a preliminary flow fit (`observed`). The first spatial solution (`direct`) supplies updated derivatives for two load-share passes. The first pass (`curve`) provides month-boundary share targets for the final spatial pass. Stage 2 uses the final Stage 1 solution for both the dispatch penalty center and the AC expansion. The rounds within the unit QP add ramp constraints while keeping those derivatives fixed.
 
 ## Implementation map in the research checkout
 

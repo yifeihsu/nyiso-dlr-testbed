@@ -140,8 +140,8 @@ Stage 1 can move injections among 27 entries in three regions. The Qu\'ebec inje
 \end{frame}
 
 % 5
-\begin{frame}{How plant records become generation priors}
-For fuel group $f$, we allocate the statewide output $Y_{ft}$ using weights $w_{it}$, then adjust the estimates to respect capacity limits and hourly power balance.
+\begin{frame}{How plant records set hourly generation estimates}
+For fuel group $f$, we first allocate statewide output $Y_{ft}$ to units using weights $w_{it}$. The weights describe the output we expect from each available unit.
 \[
  p_{it}^{\rm seed}=Y_{ft}\frac{w_{it}}{\sum_{j\in f}w_{jt}}
  \qquad \text{for groups with positive total weight.}
@@ -159,54 +159,144 @@ Hydro & Start from plant energy and use available headroom to allocate hourly hy
 \end{tabularx}}
 \medskip
 
-\small\focus{Stage 1 prior.} We reconcile these profiles with monthly energy targets for 43 plants, pumping schedules and hourly fuel output. We aggregate the result into 166 generation blocks.
+\small\key{Hourly adjustment.} We move these estimates within unit limits to balance supply and demand. We then use plant energy reports and pumping records to construct a monthly reference schedule.
 \src{EIA-860, EIA-923, NRC, NYISO P-63 and EPA CEMS. Hydro uses a separate bounded allocation.}
-\speak{The initial hourly projection respects unit bounds and total native generation. The monthly solve minimizes seven fuel residuals and then stays near the energy schedule within 0.1\% of the minimum residual norm.
+\speak{The initial hourly projection respects unit bounds and total native generation. The reference schedule adds plant and storage constraints. We use it as the starting point for reconciling fuel totals.
 \item The initial mapping allows plant and zone fallbacks. Stage 2 uses stricter CEMS matches. Wind allocation lacks plant wind traces. The daylight factor is a geometric proxy.}
 {The technical note derives the bounded projection and monthly reconciliation. \item \file{data/plant_energy.csv}, \file{data/fuel.csv} and the fleet register.}
 \end{frame}
 
-\section{Two-stage reconstruction}
+% 6
+\begin{frame}{Which constraints must the generation prior satisfy?}
+Four sets of constraints define the feasible set $\mathcal E_m$ for the schedule $\bm z_m$ in month $m$.
+\medskip
 
-\begin{frame}{Why we enforce energy totals and fit fuel output}
-\key{Monthly accounting.} We extended the St.\ Lawrence check to 43 plants. For each plant $a$ and month $m$, we count the energy assigned to missing hours separately.
-\[
-  \sum_{t\in T_m}\sum_{i\in a}p_{it}\Delta t+E_{am}^{\rm gap}=E_{am}^{\rm feasible},
-  \qquad \Delta t=1\ \mathrm h .
-\]
-\begin{columns}[T,onlytextwidth]
-\begin{column}{.465\linewidth}
-\key{Plant and storage constraints}
-\par\smallskip
-\small We match \focus{497 of 516} plant-month reports. We adjust 19 targets to fit capacity bounds.
-\[
- E_{s,t+1}=E_{st}+(\eta_s c_{st}-g_{st})\Delta t .
-\]
-Both pumped-storage plants return to their starting energy each day and meet monthly pumping and generation totals.
-\end{column}
-\begin{column}{.49\linewidth}
-\key{Why fuel totals enter as penalties}
-\par\smallskip
-\small If every fuel category matched NYISO P-63, the required pumping power would satisfy
-\[
-\sum_f P^{63}_{ft}+M_t-L_t=\sum_s c_{st}\geq 0 .
-\]
-The left side was negative in \focus{3,734 of 8,651 hours}. We preserve measured net imports $M_t$ and gross demand $L_t$.
-\end{column}
-\end{columns}
-\src{EIA-923 and NYISO P-58C, P-63 and interchange. Pumping is separate from demand. Positive storage generation counts as hydro.}
-\speak{The set $T_m$ includes complete hours only. For the 109 hours excluded from power flow, the energy ledger retains a fixed allocation. The variables $c$ and $g$ stand for pumping and generation. The 19 projected targets comprise ten negative plant-months and nine nuclear months above available capacity. Total absolute discrepancy is 29.866 GWh. Storage charges before noon and generates later under power and energy bounds.
-\item This power-balance identity uses gross-load accounting, with pumping separate. It is a necessary condition for exact agreement. Conflicting public data do not imply that actual system operation was infeasible.}
-{\file{data/balance.csv}, \file{data/plant_energy.csv}, \file{data/fuel.csv} and \file{data/energy.csv}. The balance follows the project's gross-load loss convention.}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.24}
+\begin{tabularx}{.995\linewidth}{@{}>{\raggedright\arraybackslash}p{3.20cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\key{Requirement} & \key{Constraint and physical meaning}\\
+\midrule
+Hourly balance &
+$\displaystyle \sum_i p_{it}+\sum_s(g_{st}-c_{st})=L_t-I_t$ \newline
+Net output equals gross demand $L_t$ less net imports $I_t$ from four regions.\\
+\addlinespace[3pt]
+Available capacity &
+$0\le p_{it}\le P^{\max}_{it}$ for each non-storage unit $i$ at hour $t$.\\
+\addlinespace[3pt]
+Monthly plant energy &
+$\displaystyle \sum_{t\in T_m}\sum_{i\in\mathcal G_k}p_{it}\Delta t+E^{\rm gap}_{km}=\widehat E^{\rm EIA}_{km}$ \newline
+For plant $k$, add the fixed energy for hours outside the valid set $T_m$.\\
+\addlinespace[3pt]
+Pumped storage &
+$E_{s,t+1}=E_{st}+(\eta_{sm}c_{st}-g_{st})\Delta t$ \newline
+Pumping $c$ adds energy and generation $g$ uses it. We enforce power and energy limits, daily cycles and monthly totals at both plants.\\
+\bottomrule
+\end{tabularx}}
+\smallskip
+
+\small For 43 plants, \focus{497 of 516} monthly EIA values fit the capacity bounds. We adjust the other 19.
+\src{NYISO P-58C, EIA-930 and EIA-923. We solve the hourly constraints in aggregate for 56 generation groups and two storage plants.}
+\speak{Each interval lasts one hour. We keep the 109 excluded hours in the energy accounts at their fixed allocations. The 19 adjustments comprise ten negative reports and nine nuclear months above available capacity. Their total absolute discrepancy is 29.866 GWh.
+\item At station $s$, $\eta_{sm}$ is the monthly generation-to-pumping energy ratio. We assume pumping before noon and generation later. Daily closure and the monthly pumping total determine monthly generation. We check both totals and recover the hourly storage states.}
+{\file{data/plant_energy.csv}, \file{data/plant_targets.csv} and \file{data/energy.csv}. \item Section 5 of the technical note derives the daily storage constraints.}
 \end{frame}
 
+% 7
+\begin{frame}{How two monthly optimizations set the generation prior}
+\key{First, fit seven hourly fuel totals.} NYISO P-63 reports $Y_{ft}$ for fuel $f$. We count positive storage generation as hydro and deduct pumping only in the power balance.
+\[
+ r_{ft}(\bm z_m)=\sum_{i\in\mathcal G_f}p_{it}
+ +\mathbf 1_{\{f=\mathrm{hydro}\}}\sum_s g_{st}-Y_{ft},
+ \qquad
+ \phi_m^2=\min_{\bm z_m\in\mathcal E_m}\sum_{t\in T_m}\sum_{f=1}^7 r_{ft}(\bm z_m)^2 .
+\]
+\key{Next, stay close to the plant and storage schedule $\bm z_m^E$.} We allow the monthly residual norm to exceed its minimum $\phi_m$ by at most \focus{0.1\%}.
+\[
+ \bm z_m^\star=\arg\min_{\bm z\in\mathcal E_m}\|\bm z-\bm z_m^E\|_2^2
+ \qquad\text{subject to}\qquad
+ \|\bm r_m(\bm z)\|_2\le 1.001\,\phi_m .
+\]
+\begin{block}{From the joint solution to the spatial prior}
+\small
+We allocate $\bm z_m^\star$ to units $i$, then form 166 blocks by bus, fuel and plant.
+\[
+ \boxed{\bar p_{it}^{(1)}=p_{it}^{\rm joint}}\qquad
+ \text{We fit the seven P-32 flows only after this step.}
+\]
+\end{block}
+\src{We use a quadratic program for the fuel fit and a second-order cone program for the closest schedule.}
+\speak{The earlier schedule combines the initial estimates with plant and storage energy records. Exact agreement with all seven fuel totals would require $\sum_fY_{ft}+I_t-L_t=\sum_s c_{st}\ge0$. This fails in 3,734 of 8,651 valid hours. We fit these observations while preserving the energy constraints.
+\item The norm stacks all fuel residuals for the month. The 0.1\% tolerance applies to the norm, or equivalently the RMSE. The solver reported reduced accuracy on the second solve. We restored balance and rechecked the constraints. We allocate increases by available headroom and reductions by initial output.}
+{\file{data/fuel.csv} and \file{data/balance.csv}. \item Sections 4--5 of the technical note describe the two solves and the treatment of missing hours.}
+\end{frame}
+
+\section{Two-stage reconstruction}
+
+% 8
+\begin{frame}{Deriving interface sensitivities from AC power flow}
+The AC power balance $G(\bm x,\bm u)=0$ links 147 voltage angles and 148 magnitudes in $\bm x$ to generation, demand and external injections in $\bm u$.
+\medskip
+
+\key{Differentiate at the AC solution $(\bm x^0,\bm u^0)$.} The Jacobians $G_x$ and $G_u$ give the first-order effects of the state and control changes.
+\[
+ G_x\,\delta\bm x+G_u\,\delta\bm u=0
+ \qquad\Longrightarrow\qquad
+ \delta\bm x=-G_x^{-1}G_u\,\delta\bm u .
+\]
+\vspace{-.5em}
+\begin{block}{How a change in injections affects the seven interface flows}
+Let $\bm f^0=\bm f(\bm x^0,\bm u^0)$ denote the seven AC flows. Applying the chain rule gives
+\[
+ \delta\bm f=f_x\,\delta\bm x+f_u\,\delta\bm u
+  =\underbrace{(f_u-f_xG_x^{-1}G_u)}_{H}\,\delta\bm u
+ \qquad\Longrightarrow\qquad
+ \widehat{\bm f}_t=\bm f_t^0+H_t(\bm u_t-\bm u_t^0).
+\]
+\end{block}
+\small Each entry $H_{t,kj}$ gives the MW change on interface $k$ per MW change in control $j$. At each operating point we solve $G_x X=-G_u$ for $X$ and form $H_t=f_u+f_x X$.
+\src{The Jacobian includes voltage-dependent reactive support. We hold some loss shares and reactive limits fixed when computing derivatives.}
+\speak{We fix the reference angle and assume a locally nonsingular state Jacobian. The subscript on $G$ or $f$ denotes a partial derivative at the AC operating point. The term $f_u$ captures a direct effect with voltages fixed. The remaining term propagates voltage and angle changes through branch flows.
+\item We compute sensitivities in bus coordinates first. For Stage 1 we map 100 input columns to 221 controls. In Stage 2 only 23 injection buses matter for 291 units. Units at one bus thus share an active-power sensitivity column.}
+{Section 6 of the technical note. \item The project implementation uses \file{proposal.py} for the sparse solve and \file{dlr_ac.m} for the nonlinear AC check.}
+\end{frame}
+
+% 9
+\begin{frame}{How AC sensitivities enter the quadratic program}
+Let $\bm v_t=\bm u_t-\bar{\bm u}_t$. The residual against the seven NYISO P-32 flows $\bm f_t^{32}$ is
+\[
+ \widehat{\bm f}_t-\bm f_t^{32}
+ = H_t\bm v_t+
+   \underbrace{\bm f_t^0-\bm f_t^{32}+H_t(\bar{\bm u}_t-\bm u_t^0)}_{\bm b_t\ \text{(predicted residual at the prior)}} .
+\]
+\begin{block}{The interface term in the quadratic program (QP)}
+\[
+ J_{\rm flow}=\sum_t\|\bm r_t\|_2^2,
+ \qquad
+ (10\,\mathrm{MW})\,\bm r_t=H_t\bm v_t+\bm b_t .
+\]
+\small For a fixed $H_t$, each squared residual is convex because $H_t^\top H_t\succeq 0$.
+\[
+ \|H_t\bm v_t+\bm b_t\|_2^2
+ =\bm v_t^\top H_t^\top H_t\bm v_t+2\bm b_t^\top H_t\bm v_t+\|\bm b_t\|_2^2 .
+\]
+\end{block}
+\small\key{Stage 1.} The prior and AC operating point differ, so we retain the correction $H_t(\bar{\bm u}_t-\bm u_t^0)$.
+\par\smallskip
+\key{Stage 2.} Both use the Stage 1 schedule, so the correction vanishes and $\bm b_t=\bm f_t^0-\bm f_t^{32}$.
+\src{Nonlinear AC checks after Clarabel give mean absolute linearization errors of 0.024 MW in Stage 1 and 0.014 MW in Stage 2.}
+\speak{We keep each normalized residual as a QP variable with a linear equality. This preserves sparsity. A 20 MW error on one interface contributes $(20/10)^2=4$. The matrix $H_t^\top H_t$ is positive semidefinite since $\bm v^\top H_t^\top H_t\bm v=\|H_t\bm v\|_2^2$. The remaining terms penalize fuel mismatches, prior deviations, rapid changes and operating limits.
+\item Stage 1 first linearizes at a preliminary flow fit and then updates the derivatives at the first spatial solution. Stage 2 keeps its derivatives fixed when adding ramp constraints. The AC comparison covers 60,557 interface-hours per stage.}
+{\file{data/expansion_point_check.csv}, \file{data/spatial_qp.csv} and \file{data/generator_qp.csv}. \item Technical note, Sections 7 and 9--11.}
+\end{frame}
+
+% 10
 \begin{frame}{Stage 1 reconstructs the spatial distribution of power}
 Each month we optimize 166 generation blocks $\bm p_t$, 28 bus loads $\bm d_t$ and 27 external injections $\bm e_t$. Write $\bm u_t=(\bm p_t,\bm d_t,\bm e_t)$ and $\alpha_{it}=d_{it}/L_{zt}$.
 \begin{block}{Spatial objective}
 \[
 \begin{aligned}
 \min_{\bm u}\sum_t\Bigg[&
-\underbrace{\left\|\frac{\widehat{\bm f}_t-\bm f^{32}_t}{10\,{\rm MW}}\right\|^2}_{\text{seven interfaces}}+
+\underbrace{\left\|\frac{\widehat{\bm f}_t-\bm f^{32}_t}{10\,{\rm MW}}\right\|^2}_{\|\bm r_t\|_2^2}+
 \underbrace{\left\|\frac{F_7\bm p_t-\bm y^{63}_t}{22\,{\rm MW}}\right\|^2}_{\text{seven fuel totals}}+
 \underbrace{\|D_t^{-1}(\bm u_t-\bar{\bm u}_t)\|^2}_{\text{prior deviations}}+
 \underbrace{\|\bm s_t\|^2}_{\text{limits}}\Bigg]\\
@@ -216,13 +306,14 @@ Each month we optimize 166 generation blocks $\bm p_t$, 28 bus loads $\bm d_t$ a
 \end{block}
 \small We fix zonal demand and each region's net interchange. Stage 1 can adjust each bus load by up to 20\% of its prior. Smoothing the shares reduced the largest hourly share change from \focus{17.14 to 1.87 percentage points}.
 \src{NYISO P-32, P-58C and P-63. The 0.002 share scale is a penalty weight. The boundary term coordinates adjacent months.}
-\speak{The seven flows use local AC sensitivities. The diagonal matrix D scales deviations from the reconciled schedule. Slack variables penalize predicted use above 98\% of an equipment limit or voltage deviations beyond 0.049 pu.
+\speak{The first squared term uses the normalized interface residual. The diagonal matrix D scales deviations from the reconciled schedule. Slack variables penalize predicted use above 98\% of an equipment limit or voltage deviations beyond 0.049 pu.
 \item Each external change is bounded by available headroom and the smaller of 12\% of capacity and 400 MW. Changes sum to zero within a region. A second pass coordinates month ends. Load-share changes use adjacent valid hours only.}
 {\file{data/spatial_qp.csv} and \file{data/load.csv}. The note gives the exact monthly program and the initial 2019 allocation.}
 \end{frame}
 
+% 11
 \begin{frame}{Stage 2 fits generator trajectories and limits ramp rates}
-Interface flows cannot distinguish units at the same bus. We redispatch \key{287 fossil and four nuclear units} around their Stage 1 schedules $\bm p_t^A$, holding other controls fixed.
+Units at the same bus have identical columns in $H_t$. We redispatch \key{287 fossil and four nuclear units} around their Stage 1 schedules $\bm p_t^A$, holding other controls fixed.
 \begin{block}{Monthly redispatch with hourly ramp limits}
 \[
 \begin{aligned}
@@ -246,28 +337,6 @@ $-R^-_{it}\leq\Delta p_{it}\leq R^+_{it}$, with hourly balance, unit bounds and 
 {\href{https://www.epa.gov/power-sector/power-sector-data-crosswalk}{EPA--EIA crosswalk}. \file{data/groups.csv} and \file{data/generator_qp.csv}. \item All three weights share the Stage 1 AC operating point. We allow 14 nominal nuclear exceptions in the direction of availability changes.}
 \end{frame}
 
-\begin{frame}{The prior and the AC operating point serve different roles}
-The prior $\bar{\bm u}_t$ is the reference schedule in the objective. The operating point $\bm u_t^0$ determines the AC flow sensitivities $H_t$.
-\[
- \widehat{\bm f}_t=\bm f^{\rm AC}(\bm u_t^0)+H_t(\bm u_t-\bm u_t^0).
-\]
-{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.22}
-\begin{tabularx}{.99\linewidth}{@{}p{1.65cm}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}X@{}}
-\toprule
- & \key{Penalty center} & \key{AC linearization point}\\
-\midrule
-Stage 1 & Energy-consistent generation and initial bus allocations & A preliminary flow fit, followed by one update at the first spatial solution\\
-Stage 2 & Stage 1 dispatch by unit & The AC solution for the same Stage 1 dispatch\\
-\bottomrule
-\end{tabularx}}
-\medskip
-
-\small\key{Numerical check.} We solve each sparse quadratic program with Clarabel and verify the dispatch with nonlinear AC power flow. The mean absolute difference between linear and AC flows was \focus{0.024 MW in Stage 1} and \focus{0.014 MW in Stage 2}.
-\src{Same 60,557 interface-hours per stage. The approximation error measures numerical agreement, separate from the NYISO residual.}
-\speak{A valid AC solution also exists for the prior. In Stage 1 we keep the prior as a reference and move the Taylor expansion closer to the spatial dispatch. In Stage 2 the two schedules coincide. The solver's starting iterate is a separate concept.
-\item For Stage 2, we screen potential ramp constraints and add missing rows. Ten months required two solves and two months required three. The AC derivatives stay fixed within each month during those rounds.}
-{\file{data/expansion_point_check.csv}, \file{data/generator_qp.csv} and \file{data/cems_01.json}.}
-\end{frame}
 \section{Experimental results}
 
 \begin{frame}{Interface MAE fell 81\% under a common definition}
