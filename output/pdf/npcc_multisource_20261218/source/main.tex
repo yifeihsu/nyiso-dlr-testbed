@@ -290,51 +290,69 @@ Let $\bm v_t=\bm u_t-\bar{\bm u}_t$. The residual against the seven NYISO P-32 f
 \end{frame}
 
 % 10
-\begin{frame}{Stage 1 reconstructs the spatial distribution of power}
-Each month we optimize 166 generation blocks $\bm p_t$, 28 bus loads $\bm d_t$ and 27 external injections $\bm e_t$. Write $\bm u_t=(\bm p_t,\bm d_t,\bm e_t)$ and $\alpha_{it}=d_{it}/L_{zt}$.
-\begin{block}{Spatial objective}
+\begin{frame}{Stage 1 preserves zonal loads and regional imports}
+We adjust 166 generation blocks $\bm p_t$, 28 bus loads $\bm d_t$ and 27 external injections $\bm e_t$.
+\begin{block}{Monthly objective for $\bm u_t=(\bm p_t,\bm d_t,\bm e_t)$}
 \[
 \begin{aligned}
-\min_{\bm u}\sum_t\Bigg[&
-\underbrace{\left\|\frac{\widehat{\bm f}_t-\bm f^{32}_t}{10\,{\rm MW}}\right\|^2}_{\|\bm r_t\|_2^2}+
-\underbrace{\left\|\frac{F_7\bm p_t-\bm y^{63}_t}{22\,{\rm MW}}\right\|^2}_{\text{seven fuel totals}}+
-\underbrace{\|D_t^{-1}(\bm u_t-\bar{\bm u}_t)\|^2}_{\text{prior deviations}}+
-\underbrace{\|\bm s_t\|^2}_{\text{limits}}\Bigg]\\
-&+\sum_{i,t\ {\rm adjacent}}\left(\frac{\alpha_{it}-\alpha_{i,t-1}}{0.002}\right)^2+J_{\rm boundary}.
+ \min_{\bm u,\bm s}\quad J_{\rm flow}
+ &+\sum_t\left[
+ \left\|\frac{F_{7,t}\bm p_t-\bm y^{63}_t}{22\,{\rm MW}}\right\|_2^2
+ +\|D_t^{-1}(\bm u_t-\bar{\bm u}_t)\|_2^2+\|\bm s_t\|_2^2\right]\\
+ &+\sum\nolimits_{b,t\ {\rm adjacent}}\left(\frac{\alpha_{bt}-\alpha_{b,t-1}}{0.002}\right)^2+
+ J_{\rm boundary},\qquad \alpha_{bt}=d_{bt}/L_{zt}.
 \end{aligned}
 \]
 \end{block}
-\small We fix zonal demand and each region's net interchange. Stage 1 can adjust each bus load by up to 20\% of its prior. Smoothing the shares reduced the largest hourly share change from \focus{17.14 to 1.87 percentage points}.
-\src{NYISO P-32, P-58C and P-63. The 0.002 share scale is a penalty weight. The boundary term coordinates adjacent months.}
-\speak{The first squared term uses the normalized interface residual. The diagonal matrix D scales deviations from the reconciled schedule. Slack variables penalize predicted use above 98\% of an equipment limit or voltage deviations beyond 0.049 pu.
-\item Each external change is bounded by available headroom and the smaller of 12\% of capacity and 400 MW. Changes sum to zero within a region. A second pass coordinates month ends. Load-share changes use adjacent valid hours only.}
-{\file{data/spatial_qp.csv} and \file{data/load.csv}. The note gives the exact monthly program and the initial 2019 allocation.}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{.995\linewidth}{@{}>{\raggedright\arraybackslash}p{3.42cm}>{\raggedright\arraybackslash}X@{}}
+\key{Hard constraints} & \key{Balance equations and operating bounds}\\
+\midrule
+Hourly generation & $\sum_i p_{it}=L_t-I_t,\qquad \underline P_{it}\le p_{it}\le\overline P_{it}$, with pumping counted as negative.\\
+Zonal demand & $\sum_{b\in z}d_{bt}=L_{zt},\qquad |d_{bt}-\bar d_{bt}|\le 0.20\,\bar d_{bt}$.\\
+Regional imports & $\sum_{j\in r}(e_{jt}-\bar e_{jt})=0,\quad 0\le e_{jt}\le C_j,\quad |e_{jt}-\bar e_{jt}|\le\min(0.12C_j,400\,{\rm MW})$.\\
+Plant energy & $\sum_{t\in T_m}\sum_{i\in\mathcal G_k}(p_{it}-\bar p_{it})\Delta t=0$ for each of 43 reporting plants.\\
+Pumped storage & Both stations preserve daily cycles, storage limits and monthly totals (slide 6).\\
+\bottomrule
+\end{tabularx}}
+\src{Both QPs penalize predicted loading above 98\% of selected ratings and voltage deviations above 0.049 pu through $\bm s_t$.}
+\speak{The prior already meets each plant target. Its monthly adjustments must therefore sum to zero. The energy assigned to missing hours stays fixed. Pumping is negative before noon and generation is positive thereafter. Only generation enters the hydro fuel total.
+\item The seven fuel residuals and the prior deviations scaled by $D_t$ are soft penalties. We penalize changes in load shares, including a separate month-boundary term. The largest hourly change fell from 17.14 to 1.87 percentage points. Each regional adjustment sums to zero. Qu\'ebec stays fixed.}
+{\file{data/spatial_qp.csv}, \file{data/load.csv} and \file{data/plant_targets.csv}. \item Technical note, Sections 5 and 7--8. The project implements the equalities and bounds in \file{solve.py}.}
 \end{frame}
 
 % 11
-\begin{frame}{Stage 2 fits generator trajectories and limits ramp rates}
-Units at the same bus have identical columns in $H_t$. We redispatch \key{287 fossil and four nuclear units} around their Stage 1 schedules $\bm p_t^A$, holding other controls fixed.
-\begin{block}{Monthly redispatch with hourly ramp limits}
+\begin{frame}{Stage 2 enforces unit capacity and ramp limits}
+We redispatch 287 fossil and four nuclear units while holding all other Stage 1 controls fixed.
+\begin{block}{Monthly objective relative to Stage 1 dispatch $\bm p_t^A$}
+\setlength{\belowdisplayskip}{2pt}\setlength{\abovedisplayskip}{3pt}
 \[
 \begin{aligned}
-\min_{\bm p}\;\sum_t\Bigg[&
- \left\|\frac{\widehat{\bm f}_t-\bm f^{32}_t}{10\,{\rm MW}}\right\|_2^2
- +\left\|\frac{F_4\bm p_t-\bm y^{63}_{4,t}}{22\,{\rm MW}}\right\|_2^2
- +\|\bm s_t\|_2^2
- +\sum_i\left(\frac{p_{it}-p^A_{it}}{\sigma_i}\right)^2\Bigg]\\
- &+\sum_{i\in\mathcal S,t}\left(\frac{\Delta p_{it}}{\rho_i}\right)^2
- +\lambda\sum_{g,t} w_g
- \left(\frac{\sum_{i\in g}p_{it}-\widetilde p_{gt}}{\sigma_g}\right)^2 .
+\min_{\bm p,\bm s}\quad J_{\rm flow}
+&+\sum_t\left[
+\left\|\frac{F_4\bm p_t-\bm y^{63}_{4,t}}{22\,{\rm MW}}\right\|_2^2
++\|\bm s_t\|_2^2+\sum_i\left(\frac{p_{it}-p^A_{it}}{\sigma_i}\right)^2\right]\\
+&+\sum\nolimits_{i\in\mathcal S,t}\left(\frac{\Delta p_{it}}{\rho_i}\right)^2
++\lambda\sum\nolimits_{(g,t)\in\Omega} w_g
+\left(\frac{\sum_{i\in g}p_{it}-\widetilde p_{gt}}{\sigma_g}\right)^2 .
 \end{aligned}
 \]
-\centering\small
-$-R^-_{it}\leq\Delta p_{it}\leq R^+_{it}$, with hourly balance, unit bounds and plant energy targets.
+\small $\lambda$ sets the overall CEMS weight. We use \focus{$\lambda=1$}. Each $w_g$ reflects the quality of the group match.
 \end{block}
-\small $F_4$ covers three fossil categories and nuclear. We smooth steam and nuclear output in $\mathcal S$. The last term fits net output estimates $\widetilde p_{gt}$ from EPA continuous emissions monitoring systems (CEMS).
-\src{PERFORM nominal hourly rates are 32.4\% for 29 steam units, 39.6\% for 101 combined-cycle units and 15.6\% for four reactors.}
-\speak{We fix Stage 1 load shares, external injections, hydro, storage and renewables. Gross output times operating hours gives energy. Plant-specific EIA factors convert this to a proxy for net injection. The 166 EPA groups include 114 one-to-one matches. Their count happens to equal the number of Stage 1 generation blocks. They represent different groupings.
-\item Mapping quality sets $w_g$. The scale $\sigma_g$ is 6.5\% of group capacity, bounded between 7 and 55 MW. The smoothing scale $\rho_i$ uses 11.5\% of capacity, bounded between 15 and 100 MW. Nuclear units have tighter priors. We do not minimize an economic cost or solve nonlinear AC optimal power flow.}
-{\href{https://www.epa.gov/power-sector/power-sector-data-crosswalk}{EPA--EIA crosswalk}. \file{data/groups.csv} and \file{data/generator_qp.csv}. \item All three weights share the Stage 1 AC operating point. We allow 14 nominal nuclear exceptions in the direction of availability changes.}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{.995\linewidth}{@{}>{\raggedright\arraybackslash}p{3.42cm}>{\raggedright\arraybackslash}X@{}}
+\key{Hard constraints} & \key{Balance equations and operating bounds}\\
+\midrule
+Hourly balance & $\sum_{i=1}^{291}(p_{it}-p^A_{it})=0$ with loads, interchange and storage fixed.\\
+Unit capacity & $\underline P_{it}\le p_{it}\le\overline P_{it}$, with tighter bounds at month boundaries.\\
+Plant energy & $\sum_{t\in T_m}\sum_{i\in\mathcal G_k}(p_{it}-p^A_{it})\Delta t=0$ for each of 22 fossil or nuclear plants.\\
+Hourly ramps & $-R^-_{it}\le\Delta p_{it}=p_{it}-p_{i,t-1}\le R^+_{it}$ for consecutive valid hours.\\
+\bottomrule
+\end{tabularx}}
+\src{The other 21 plant totals stay fixed. We smooth steam and nuclear output ($\mathcal S$) and skip ramp tests across data gaps.}
+\speak{We fix Stage 1 loads, imports, hydro, storage and renewables. PERFORM rates define the hourly limits. NRC data inform directional adjustments to reactor ramps when available capacity changes. The 22 reporting plants cover 93 adjustable units. Ramp limits tighten the capacity bounds for 134 units. The other 157 can traverse their full range in one hour. We coordinate 11 month boundaries through endpoint bounds.
+\item The four fuel categories are three fossil groups and nuclear. The set $\Omega$ covers valid observations for 166 EPA groups matching 226 fossil units. Each target estimates net output from hourly gross power and plant energy reports. We test $\lambda=0,1,9$. At zero we drop the CEMS term and keep the ramp bounds.}
+{\href{https://www.epa.gov/power-sector/power-sector-data-crosswalk}{EPA--EIA crosswalk}. \file{data/groups.csv}, \file{data/rates.csv} and \file{data/generator_qp.csv}. \item Technical note, Sections 9--10. See \file{cems_plan.py} for the treatment of nuclear availability and month boundaries.}
 \end{frame}
 
 \section{Experimental results}
@@ -416,7 +434,7 @@ Interface & Baseline & Stage 2 & Baseline & Stage 2\\
 \end{tikzpicture}
 \end{column}
 \begin{column}{.445\linewidth}
-\key{Annual MAE at fixed ramp limits}
+\key{Annual MAE by CEMS weight $\lambda$}
 \par\smallskip
 {\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.23}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
@@ -429,7 +447,7 @@ $\lambda=9$ &60.07 &11.08\\
 \bottomrule
 \end{tabular*}}
 \par\medskip
-\small Stage 2 uses $\lambda=1$. Compared with Stage 1, large jumps fell from \focus{108 to 13} and reversals from \focus{176 to 29}.
+\small All three runs use the same ramp limits. From Stage 1 to Stage 2 ($\lambda=1$), jumps fell from \focus{108 to 13} and reversals from \focus{176 to 29}.
 \end{column}
 \end{columns}
 \small A jump is a change of at least 300 MW in one fossil unit. A reversal requires two successive changes of at least 100 MW in opposite directions on the same unit.

@@ -2,6 +2,8 @@
 
 English weekly briefing and technical note for the 2025 operating year. The three documents share one set of names, one corrected definition of the seven interfaces and the same matched hours. The default project Beamer style is included unchanged.
 
+The current audience edition is `NYgrid_multisource_weekly_constraints.pdf`. Slides 10 and 11 show the hard constraints beneath each objective. The CEMS weight introduced on slide 11 controls the comparison on slide 14. The file `NYgrid_multisource_weekly.pdf` in the project folder is the earlier edition.
+
 ## Read and present
 
 | File | Pages | Purpose |
@@ -15,7 +17,7 @@ English weekly briefing and technical note for the 2025 operating year. The thre
 | 1–3 | 1–2. Scope, comparison cases and data sources |
 | 4–7 | 3–6. Load and interchange shares, resource profiles, projection and energy accounting |
 | 8–9 | 7–8. AC sensitivities, the offset relative to the prior and the quadratic interface residual |
-| 10–11 | 8–12. Spatial allocation, unit trajectories, ramp screening and AC verification |
+| 10–11 | 8–12. Spatial allocation and unit dispatch, balance equations, hard limits, soft penalties and AC verification |
 | 12–15 | 13–15. Common-sample errors, identifiability, current sensitivity and validation design |
 
 ## Build the PDFs
