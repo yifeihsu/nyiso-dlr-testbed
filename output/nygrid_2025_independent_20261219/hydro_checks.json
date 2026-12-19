@@ -1,0 +1,30 @@
+{
+  "pool": 3,
+  "plants": 147,
+  "units": 320,
+  "eligible_hours": 8651,
+  "plant_routes": {
+    "current": 139,
+    "same_month": 4,
+    "annual_only": 4
+  },
+  "source_net_MWh": 3774797.75,
+  "maximum_balance_error_MW": 7.353839759360881e-13,
+  "maximum_cap_excess_MW": 0.0,
+  "moved_MW_avg": 11.498898549947976,
+  "pool_energy_MWh": 2468910.979060397,
+  "target_weight": 0.9,
+  "historical_weight": 0.1,
+  "average_hours": 24,
+  "minimum_weight": 1e-06,
+  "annual_source_note": "A records supply annual averages only. AM supplies calendar-month breakdowns in annual returns.",
+  "EIA_form": "https://www.eia.gov/electricity/data/eia923/",
+  "frequency": "https://docs.catalyst.coop/pudl/en/stable/data_dictionaries/codes_and_labels.html",
+  "source_hashes": {
+    "joint.mat": "9c5c87d0b07a655f4c64f38532974dd36223a70c3a92a5f43168effbc98b1139",
+    "unit.npz": "9c4ea4ed63316d98760f9839d5c87781632c715dd7329a8542676be00915f71d",
+    "schedule.npz": "671da4433a0ce5e61d403b6571e7f216f06d2e87b77cb52a7fa15c53ecfa1283",
+    "hydro_eia923_ny.csv": "23f5cd9e5d58aab679086fd72790056341aca61334b79e72214e3136025fb51c",
+    "hydro.npy": "f50018feafdb8f27eed0a277bec8e5fe2e098898e4e8456c2b09293a3e76148d"
+  }
+}
