@@ -1,0 +1,134 @@
+{
+  "input_output_sha256": {
+    "tmp\\epa_generation_raw\\emissions-hourly-2025-ny.csv": "a2d0cfba9466fc2347fec867fafd9bba8c39d5a1b821664e5e792901e6148f6a",
+    "tmp\\epa_generation_raw\\emissions-hourly-2025-nj.csv": "c0919c8172663843e998c8536c73513a1ea6155426e7cc0a9d702b6933027183",
+    "output\\compact_ny_2025\\generation_sources\\epa\\epa_eia_crosswalk_ny.csv": "565795c8fcdc865c6b668e9c85d952a0a5029136a2f3718084ffb328ff569aff",
+    "output\\nygrid_2025_inputs\\generation_source\\epa_unit_hourly.csv.gz": "cc9546b0443f8dd6376bf3b687e18a8462b23f3c653c4994ac79bfcc23abfa8a",
+    "output\\nygrid_2025_dispatch\\priors\\nj_native_epa_unit_hourly.csv.gz": "a37cc666677958d4b886a0163f672ce7447c83044da5f01190999473abce18eb",
+    "output\\nygrid_2025_inputs\\generation_source\\epa_unit_identity_register.csv": "06e704646eb3f2137f5b6a63cef0344bcc6dfc5438ca6db03d7cc9973714b357",
+    "output\\nygrid_2025_dispatch\\priors\\nj_epa_unit_scope_register.csv": "8ad67020aa308aac655966f785b5539a78f8c37955084bcab80895df56252780",
+    "output\\nygrid_2025_joint_energy_20261216\\generator_fuel_map.csv": "a8102fb12437d18d0861e51670325f13d4114a6ba8b40dcf7aaf039c4120a714",
+    "output\\nygrid_2025_joint_energy_20261216\\annual_comparison.csv": "779b3cb46a996bc86f00ab7bb9fb9952c630d171126dde370e9a7182658fed6e",
+    "output\\nygrid_2025_joint_energy_20261216\\data\\unit.npz": "9c4ea4ed63316d98760f9839d5c87781632c715dd7329a8542676be00915f71d",
+    "output\\nygrid_2025_joint_energy_20261216\\data\\schedule.npz": "671da4433a0ce5e61d403b6571e7f216f06d2e87b77cb52a7fa15c53ecfa1283",
+    "output\\nygrid_2025_observed_joint_20261216\\cems\\anchors.npz": "7d216d10b37e8720add4dae9219b432118132901487ae65dbe87dc3a4c98d8d6",
+    "output\\nygrid_2025_observed_joint_20261216\\cems\\conversion.csv": "cd3ceaba65fb6e4aa53bc772bc26e3e9369f6af959b3d6b1ae48b74ed43a4fc9",
+    "output\\nygrid_2025_observed_joint_20261216\\cems\\cems_mapping.csv": "761f9838bce8d66a075cc29d0a3c44d7f9d871a2ee0025d1e73f1d6aaceb026a",
+    "output\\nygrid_2025_observed_joint_20261216\\cems\\groups.csv": "a3704f4af42a1ad851291f3ca1ca6af158f28fcdcc6a658995497fd3473804f6",
+    "scripts\\nygrid_2025_observed_joint_20261216\\cems_source.py": "a731fb45f5d3222972bf46d365c1aa7ca9dfaa2048ce28f816df7e0d527f8ac6",
+    "scripts\\nygrid_2025_observed_joint_20261216\\cems_src_checks.py": "fbfd32e54e564072cb0e931b2c3ff17d7e042b2071d258bb99c01427b147acc3"
+  },
+  "raw_to_derived_timestamp_and_gross_check": true,
+  "raw_to_derived_max_abs_MW": 2.842170943040401e-14,
+  "eligible_hours": 8651,
+  "raw_coverage": [
+    {
+      "population": "all_sources",
+      "rows": 250,
+      "source_hours": 2150688,
+      "numeric": 502374,
+      "zero_time_blank": 1570278,
+      "missing": 39312,
+      "other_unknown": 78036,
+      "reported_gross_MWh_before_pair_checks": 75754154.58999997
+    },
+    {
+      "population": "grid_source_scope",
+      "rows": 235,
+      "source_hours": 2054232,
+      "numeric": 490486,
+      "zero_time_blank": 1522915,
+      "missing": 4368,
+      "other_unknown": 40831,
+      "reported_gross_MWh_before_pair_checks": 73770134.9
+    },
+    {
+      "population": "active_crosswalk",
+      "rows": 203,
+      "source_hours": 1778280,
+      "numeric": 460822,
+      "zero_time_blank": 1317328,
+      "missing": 0,
+      "other_unknown": 130,
+      "reported_gross_MWh_before_pair_checks": 69641640.83999999
+    }
+  ],
+  "anchor_coverage": [
+    {
+      "label": "active",
+      "eligible_group_hours": 1435939,
+      "groups": 166,
+      "eligible_hours": 8651,
+      "above_capacity_count": 26781,
+      "excess_MWh": 197153.63350490094,
+      "net_anchor_MWh": 63183266.36967786
+    },
+    {
+      "label": "unambiguous",
+      "eligible_group_hours": 986214,
+      "groups": 114,
+      "eligible_hours": 8651,
+      "above_capacity_count": 10271,
+      "excess_MWh": 27468.62849011392,
+      "net_anchor_MWh": 16386045.383823209
+    },
+    {
+      "label": "positive",
+      "eligible_group_hours": 336168,
+      "groups": 166,
+      "eligible_hours": 8651,
+      "above_capacity_count": 26781,
+      "excess_MWh": 197153.63350490102,
+      "net_anchor_MWh": 63183266.369677834
+    },
+    {
+      "label": "all_numeric",
+      "eligible_group_hours": 307058,
+      "groups": 165,
+      "eligible_hours": 8651,
+      "above_capacity_count": 26781,
+      "excess_MWh": 197153.63350490105,
+      "net_anchor_MWh": 55292025.3112857
+    },
+    {
+      "label": "all_numeric_positive",
+      "eligible_group_hours": 302002,
+      "groups": 165,
+      "eligible_hours": 8651,
+      "above_capacity_count": 26781,
+      "excess_MWh": 197153.63350490105,
+      "net_anchor_MWh": 55292025.3112857
+    },
+    {
+      "label": "mixed",
+      "eligible_group_hours": 34256,
+      "groups": 23,
+      "eligible_hours": 8639,
+      "above_capacity_count": 0,
+      "excess_MWh": 0.0,
+      "net_anchor_MWh": 7891241.058392161
+    },
+    {
+      "label": "inferred_offline",
+      "eligible_group_hours": 1094625,
+      "groups": 165,
+      "eligible_hours": 8651,
+      "above_capacity_count": 0,
+      "excess_MWh": 0.0,
+      "net_anchor_MWh": 0.0
+    }
+  ],
+  "active_plants": 69,
+  "active_generators": 226,
+  "active_reporting_sources": 203,
+  "scale_method_plant_months": {
+    "EIA_annual": 436,
+    "EIA_monthly_feasible": 212,
+    "fallback": 192
+  },
+  "monthly_factors_over_1_count": 72,
+  "scale_range": [
+    0.5893923459200974,
+    1.3061241818503448
+  ]
+}

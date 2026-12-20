@@ -1,0 +1,24 @@
+{
+  "provider": "Open-Meteo Historical Weather API, ECMWF ERA5 via Open-Meteo",
+  "docs": "https://open-meteo.com/en/docs/historical-weather-api",
+  "attribution": "https://open-meteo.com/",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "field_order": "60 grid points x 8760 hourly GHI (W/m2). Wind speed at 100 m (m/s), first 20 points x 8761 hourly boundaries.",
+  "time": "UTC hourly starting 2025-01-01 05:00, through 2026-01-01 05:00 exclusive for averages.",
+  "subset": "Wind-farm grid cells and a statewide sample of GHI cells including two batches to cover remote PV sites.",
+  "requests": [
+    {
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=43,42.75,43,45,42.5,42.5,44.75,42.75,42.75,43,42.25,42,41.5,41,41.25,42.75,44,43.25,43,42.25&longitude=-75.75,-78.75,-75.5,-74,-78.25,-77.5,-73.75,-78.25,-78.5,-75,-77.5,-79.25,-74,-73,-72.5,-73.75,-76,-77.5,-74,-75&start_date=2025-01-01&end_date=2026-01-01&hourly=wind_speed_100m,shortwave_radiation&models=era5&wind_speed_unit=ms&cell_selection=nearest&elevation=nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan&timezone=GMT",
+      "sha256": "2b9b4ddcef6af6bbdf3f6b455285f38d4f9be9143831cdda4e83064f8acc1a22"
+    },
+    {
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=40.5,43.75,42.0,44.75,42.75,41.5,43.25,42.0,43.25,41.0,42.5,42.5,43.75,42.25,44.25,42.0,42.5,43.25,41.75,43.25&longitude=-74.25,-73.5,-76.25,-75.25,-76.75,-75.0,-76.5,-74.0,-78.75,-73.75,-74.25,-76.0,-75.5,-76.75,-75.5,-78.5,-79.25,-73.5,-74.5,-78.0&start_date=2025-01-01&end_date=2026-01-01&hourly=shortwave_radiation&models=era5&cell_selection=nearest&elevation=nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan&timezone=GMT",
+      "sha256": "cc52bed00fe2dea74c9a763c2ce84c8afc9ffc75433541c81dced1144156a340"
+    },
+    {
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=43.75,43.5,42.75,41.25,42.25,40.75,43.0,42.75,43.25,41.75,43.25,42.25,42.75,43.25,42.25,42.5,42.75,44.5,42.25,41.75&longitude=-74.0,-76.25,-77.25,-74.5,-75.5,-73.5,-77.75,-74.5,-75.25,-73.5,-75.75,-73.75,-75.25,-77.0,-78.75,-76.5,-76.25,-75.75,-76.0,-75.0&start_date=2025-01-01&end_date=2026-01-01&hourly=shortwave_radiation&models=era5&cell_selection=nearest&elevation=nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan&timezone=GMT",
+      "sha256": "d3aaf52842bf03efd2fcd2b2992674dcce629a51cf3e21acf57ee9238e268d08"
+    }
+  ],
+  "bundle_sha256": "53cae6fb996ddc19728ebcb6499dbe2692af4063912bde302a9c009dfe4b0149"
+}

@@ -1,0 +1,486 @@
+\ifdefined\WithNotes
+  % pgfpages duplicates PDF destinations for side-by-side notes.
+  % Leave navigation and clickable DOI links in the audience edition.
+  \PassOptionsToPackage{draft}{hyperref}
+\fi
+\documentclass[aspectratio=169,10pt]{beamer}
+\usepackage{default_latex_beamer_template}
+\usepackage{amsmath,amssymb,bm}
+\ifdefined\WithNotes
+  \usepackage{pgfpages}
+  \setbeameroption{show notes on second screen=right}
+\else
+  \setbeameroption{hide notes}
+\fi
+\hypersetup{pdftitle={Reconstructing New York grid operations},pdfauthor={Yifei Xu},
+  pdfsubject={AC reconstruction on the 148-bus NPCC equivalent, 2025},
+  colorlinks=true,urlcolor=blue,linkcolor=muted}
+\pdfstringdefDisableCommands{\def\translate#1{#1}}
+\title[Reconstructing New York grid operations]{Reconstructing New York grid operations}
+\subtitle{Multi-source state reconstruction on the 148-bus NPCC network}
+\author{Yifei Xu, New York University}
+\date{December 18, 2026}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.18}
+\newcommand{\key}[1]{\textcolor{navy}{\textbf{#1}}}
+\newcommand{\focus}[1]{\textcolor{blue}{\textbf{#1}}}
+\newcommand{\hint}[1]{{\color{muted}\small #1\par}}
+\newcommand{\file}[1]{{\ttfamily\detokenize{#1}}}
+\newcommand{\src}[1]{\par\vfill{\color{muted}\fontsize{6.6}{7.8}\selectfont\textit{#1}\par}}
+\newcommand{\speak}[2]{\note{\raggedright\small
+  \textbf{Notes}\par\begin{itemize}\item #1\end{itemize}
+  \vskip1.2em
+  \textbf{Sources}\par\begin{itemize}\item #2\end{itemize}}}
+\newcommand{\liu}{\href{https://doi.org/10.1109/TPWRS.2022.3200887}{Liu et al., IEEE Trans. Power Syst. (2023)}}
+\newcommand{\chat}{\href{https://doi.org/10.1016/j.epsr.2022.108589}{Chatzos et al., Electr. Power Syst. Res. (2022)}}
+\pgfplotsset{study/.style={axis lines*=left,axis line style={color=muted!65},
+  tick style={draw=none},tick label style={font=\scriptsize,text=muted},
+  label style={font=\footnotesize,text=ink},grid style={draw=muted!19},
+  ymajorgrids=true,scaled ticks=false,
+  legend style={font=\scriptsize,draw=none,fill=none,legend cell align=left}}}
+
+\input{data/season_rows.tex}
+\begin{document}
+
+% 1
+\defaulttitleframe{Weekly research update on the extension of NYgrid 2025 Moses Repair%
+\speak{The October Moses Repair release is our starting point. We kept its network and built a research case that reconstructs hourly operation. The distinction matters because a change in how we count flows can improve a score without changing any electrical state.}
+{Project release record \file{deliverables/CURRENT_NYGRID_MODEL.json} and the 2025 AC case archives. \item Public model background in \liu{}.}}
+
+\section{Network and data}
+% 2
+\begin{frame}{What changed on the 148-bus network?}
+We kept the \key{Moses Repair} network and rebuilt its hourly operating states. We compare the baseline with spatial reconstruction (Stage 1) and unit dispatch (Stage 2).
+\medskip
+
+{\small\renewcommand{\arraystretch}{1.24}
+\begin{tabularx}{.99\linewidth}{@{}p{2.1cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+ & \key{What we kept} & \key{What we changed}\\
+\midrule
+Network & 148 buses, four topology states, line impedances, ratings, taps and phase schedules & Bounded generator voltage response and equivalent reactive support at eight existing buses\\
+Boundary & Six fixed transfers, four regional totals and the Sand Bar proxy at bus 49 & Eastern interface definitions and the distribution of imports across external buses\\
+Demand & Hourly gross demand in all 11 New York zones & Bus shares can vary smoothly within eight zones\\
+Generation & Monthly St.\ Lawrence energy at bus 48 & Energy targets for 43 plants, pumping cycles, hourly unit targets and ramp limits\\
+\bottomrule
+\end{tabularx}}
+\src{October 2026 Moses Repair release, model initialization records and 2025 AC replay.}
+\speak{Moses Repair already represents St. Lawrence at bus 48 and the Sand Bar proxy at Plattsburgh, bus 49. The proxy shifts the remaining ISO New England allocation to preserve total imports. St. Lawrence retains its 6,726,939 MWh of 2025 net energy. Its hourly output may change.
+\item The current case is a research variant. The release pointer still refers to Moses Repair. No new conductor, branch rating or phase shifter enters the comparison.}
+{Project Moses Repair report and \file{data/plant_targets.csv}, plant 2694. \item Model initialization in \file{dlr_setup.m} and \file{direct_setup.m}. The source package lists the complete paths.}
+\end{frame}
+
+
+% 3
+\begin{frame}{Which observations constrain the reconstruction?}
+\par
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{.99\linewidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{5.00cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\key{Source} & \key{Information} & \key{Use in the model}\\
+\midrule
+\href{https://doi.org/10.1109/TPWRS.2022.3200887}{NYgrid / NPCC 2019} & Bus loads, unit IDs and topology & Initial shares and bus mapping\\
+\href{https://www.eia.gov/electricity/data/eia860/}{EIA-860} & Unit IDs, fuels, nameplate, seasonal ratings and service dates & Dated capacity bounds\\
+\href{https://www.eia.gov/electricity/data/eia860m/}{EIA-860M} & Monthly status and capacity & St.\ Lawrence unit correction\\
+\href{https://www.eia.gov/electricity/data/eia923/}{EIA-923} & Monthly net MWh and pumping & Monthly energy constraints\\
+\href{https://www.nrc.gov/documents-reports/document-collections/events-reports-associated-with/power-reactor-status-reports/2025}{NRC reactor status} & Daily reactor power percentage & Nuclear availability proxy\\
+\midrule
+\href{https://mis.nyiso.com/public/P-58Clist.htm}{NYISO P-58C} & Hourly demand in 11 zones & Fixed zonal load totals\\
+\href{https://oasis.nyiso.com/RT_FUEL_MIX}{NYISO P-63} & Statewide generation by fuel & Output priors and fuel targets\\
+\href{https://mis.nyiso.com/public/P-32list.htm}{NYISO P-32} & Seven internal interface flows & Hourly flow targets\\
+\href{https://mis.nyiso.com/public/P-34list.htm}{NYISO P-34} & Phase-shifter flows & PJM routing and PV20 proxy\\
+\href{https://www.eia.gov/electricity/gridmonitor/}{EIA-930} & Interchange by neighbor & Net imports from four neighbors\\
+\midrule
+\href{https://campd.epa.gov/data/bulk-data-files}{EPA CEMS} & Hourly gross MW and run time & Fossil priors and group targets\\
+PERFORM NYGenUCV4 & Historical ramp parameters & Ramp limits by technology\\
+\bottomrule
+\end{tabularx}}
+\src{NYISO denotes the New York Independent System Operator. PERFORM provides historical modeling assumptions.}
+\speak{The release combines data with different levels of spatial detail. EIA-930 fixes the four regional totals, while P-34 helps locate them. EIA-860M provides a targeted monthly correction for St. Lawrence. The NRC percentage is a daily proxy.
+\item EPA continuous emissions monitoring systems (CEMS) report at the combustion source. Those data enter both the initial fossil allocation and the later group targets. This dependence matters for validation.}
+{The technical note gives links to each data provider. \item Project snapshots include \file{data/bus_allocation.csv}, \file{data/generator_fuel_map.csv}, \file{data/groups.csv} and \file{data/rates.csv}.}
+\end{frame}
+
+\section{Constructing the priors}
+% 4
+\begin{frame}{Load and import priors preserve measured totals}
+We allocate zonal demand $L_{zt}$ to buses using the positive 2019 load shares $a_i$ and explicit adjustments for zones F and J. We assume a 0.98 power factor.
+\[
+\bar d_{it}=a_i L_{zt},\qquad \sum_{i\in z}a_i=1,\qquad
+\bar q_{it}=\bar d_{it}\tan(\arccos 0.98).
+\]
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.485\linewidth}
+\key{Zone J on July 8 at 07:00 EDT}
+\par\smallskip
+{\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.22}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Load (MW) & Share & Prior & Stage 1\\
+\midrule
+Bus 81 &35\% &2,786.62 &2,711.21\\
+Bus 82 &65\% &5,175.14 &5,250.55\\
+\midrule
+Total &100\%&\focus{7,961.76}&\focus{7,961.76}\\
+\bottomrule
+\end{tabular*}}
+\end{column}
+\begin{column}{.475\linewidth}
+\key{Regional interchange}
+\par\smallskip
+\small EIA-930 fixes the net import from each neighbor. We start with historical generator shares, then redistribute power within PJM and New England.
+\par\smallskip
+Stage 1 can move injections among 27 entries in three regions. The Qu\'ebec injection stays fixed.
+\end{column}
+\end{columns}
+\src{NYISO P-58C and EIA-930. The table shows assumed prior shares and public-scale demand before loss allocation.}
+\speak{A zone with no positive historical load starts from equal shares. We use 60/40 for buses 41/42 in F and 35/65 for 81/82 in J. The measured J ramp from the preceding hour is 604.98 MW. The updated shares preserve all of it.
+\item A bounded PJM redispatch targets eight signed P-34 readings. We take half that change for the prior. A separate balanced pair at buses 140 and 134 routes 38.86\% of residual PJM imports as a study assumption.}
+{\file{data/priors.csv}, hour 4519. \item The technical note gives the interchange signs, allocation and scale conventions.}
+\end{frame}
+
+% 5
+\begin{frame}{How plant records set hourly generation estimates}
+For fuel group $f$, we first allocate statewide output $Y_{ft}$ to units using weights $w_{it}$. The weights describe the output we expect from each available unit.
+\[
+ p_{it}^{\rm seed}=Y_{ft}\frac{w_{it}}{\sum_{j\in f}w_{jt}}
+ \qquad \text{for groups with positive total weight.}
+\]
+{\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{.99\linewidth}{@{}p{3.15cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\key{Resource} & \key{Initial allocation rule}\\
+\midrule
+Fossil & Match EPA gross energy to generators and use the resulting weights to divide the pooled fossil total.\\
+Nuclear & Multiply seasonal capability by the daily NRC power fraction.\\
+Wind and solar & Use active nameplate capacity and a daylight factor for solar.\\
+Hydro & Start from plant energy and use available headroom to allocate hourly hydro totals.\\
+\bottomrule
+\end{tabularx}}
+\medskip
+
+\small\key{Hourly adjustment.} We move these estimates within unit limits to balance supply and demand. We then use plant energy reports and pumping records to construct a monthly reference schedule.
+\src{EIA-860, EIA-923, NRC, NYISO P-63 and EPA CEMS. Hydro uses a separate bounded allocation.}
+\speak{The initial hourly projection respects unit bounds and total native generation. The reference schedule adds plant and storage constraints. We use it as the starting point for reconciling fuel totals.
+\item The initial mapping allows plant and zone fallbacks. Stage 2 uses stricter CEMS matches. Wind allocation lacks plant wind traces. The daylight factor is a geometric proxy.}
+{The technical note derives the bounded projection and monthly reconciliation. \item \file{data/plant_energy.csv}, \file{data/fuel.csv} and the fleet register.}
+\end{frame}
+
+% 6
+\begin{frame}{Which constraints must the generation prior satisfy?}
+Four sets of constraints define the feasible set $\mathcal E_m$ for the schedule $\bm z_m$ in month $m$.
+\medskip
+
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.24}
+\begin{tabularx}{.995\linewidth}{@{}>{\raggedright\arraybackslash}p{3.20cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\key{Requirement} & \key{Constraint and physical meaning}\\
+\midrule
+Hourly balance &
+$\displaystyle \sum_i p_{it}+\sum_s(g_{st}-c_{st})=L_t-I_t$ \newline
+Net output equals gross demand $L_t$ less net imports $I_t$ from four regions.\\
+\addlinespace[3pt]
+Available capacity &
+$0\le p_{it}\le P^{\max}_{it}$ for each non-storage unit $i$ at hour $t$.\\
+\addlinespace[3pt]
+Monthly plant energy &
+$\displaystyle \sum_{t\in T_m}\sum_{i\in\mathcal G_k}p_{it}\Delta t+E^{\rm gap}_{km}=\widehat E^{\rm EIA}_{km}$ \newline
+For plant $k$, add the fixed energy for hours outside the valid set $T_m$.\\
+\addlinespace[3pt]
+Pumped storage &
+$E_{s,t+1}=E_{st}+(\eta_{sm}c_{st}-g_{st})\Delta t$ \newline
+Pumping $c$ adds energy and generation $g$ uses it. We enforce power and energy limits, daily cycles and monthly totals at both plants.\\
+\bottomrule
+\end{tabularx}}
+\smallskip
+
+\small For 43 plants, \focus{497 of 516} monthly EIA values fit the capacity bounds. We adjust the other 19.
+\src{NYISO P-58C, EIA-930 and EIA-923. We solve the hourly constraints in aggregate for 56 generation groups and two storage plants.}
+\speak{Each interval lasts one hour. We keep the 109 excluded hours in the energy accounts at their fixed allocations. The 19 adjustments comprise ten negative reports and nine nuclear months above available capacity. Their total absolute discrepancy is 29.866 GWh.
+\item At station $s$, $\eta_{sm}$ is the monthly generation-to-pumping energy ratio. We assume pumping before noon and generation later. Daily closure and the monthly pumping total determine monthly generation. We check both totals and recover the hourly storage states.}
+{\file{data/plant_energy.csv}, \file{data/plant_targets.csv} and \file{data/energy.csv}. \item Section 5 of the technical note derives the daily storage constraints.}
+\end{frame}
+
+% 7
+\begin{frame}{How two monthly optimizations set the generation prior}
+\key{First, fit seven hourly fuel totals.} NYISO P-63 reports $Y_{ft}$ for fuel $f$. We count positive storage generation as hydro and deduct pumping only in the power balance.
+\[
+ r_{ft}(\bm z_m)=\sum_{i\in\mathcal G_f}p_{it}
+ +\mathbf 1_{\{f=\mathrm{hydro}\}}\sum_s g_{st}-Y_{ft},
+ \qquad
+ \phi_m^2=\min_{\bm z_m\in\mathcal E_m}\sum_{t\in T_m}\sum_{f=1}^7 r_{ft}(\bm z_m)^2 .
+\]
+\key{Next, stay close to the plant and storage schedule $\bm z_m^E$.} We allow the monthly residual norm to exceed its minimum $\phi_m$ by at most \focus{0.1\%}.
+\[
+ \bm z_m^\star=\arg\min_{\bm z\in\mathcal E_m}\|\bm z-\bm z_m^E\|_2^2
+ \qquad\text{subject to}\qquad
+ \|\bm r_m(\bm z)\|_2\le 1.001\,\phi_m .
+\]
+\begin{block}{From the joint solution to the spatial prior}
+\small
+We allocate $\bm z_m^\star$ to units $i$, then form 166 blocks by bus, fuel and plant.
+\[
+ \boxed{\bar p_{it}^{(1)}=p_{it}^{\rm joint}}\qquad
+ \text{We fit the seven P-32 flows only after this step.}
+\]
+\end{block}
+\src{We use a quadratic program for the fuel fit and a second-order cone program for the closest schedule.}
+\speak{The earlier schedule combines the initial estimates with plant and storage energy records. Exact agreement with all seven fuel totals would require $\sum_fY_{ft}+I_t-L_t=\sum_s c_{st}\ge0$. This fails in 3,734 of 8,651 valid hours. We fit these observations while preserving the energy constraints.
+\item The norm stacks all fuel residuals for the month. The 0.1\% tolerance applies to the norm, or equivalently the RMSE. The solver reported reduced accuracy on the second solve. We restored balance and rechecked the constraints. We allocate increases by available headroom and reductions by initial output.}
+{\file{data/fuel.csv} and \file{data/balance.csv}. \item Sections 4--5 of the technical note describe the two solves and the treatment of missing hours.}
+\end{frame}
+
+\section{Two-stage reconstruction}
+
+% 8
+\begin{frame}{Deriving interface sensitivities from AC power flow}
+The AC power balance $G(\bm x,\bm u)=0$ links 147 voltage angles and 148 magnitudes in $\bm x$ to generation, demand and external injections in $\bm u$.
+\medskip
+
+\key{Differentiate at the AC solution $(\bm x^0,\bm u^0)$.} The Jacobians $G_x$ and $G_u$ give the first-order effects of the state and control changes.
+\[
+ G_x\,\delta\bm x+G_u\,\delta\bm u=0
+ \qquad\Longrightarrow\qquad
+ \delta\bm x=-G_x^{-1}G_u\,\delta\bm u .
+\]
+\vspace{-.5em}
+\begin{block}{How a change in injections affects the seven interface flows}
+Let $\bm f^0=\bm f(\bm x^0,\bm u^0)$ denote the seven AC flows. Applying the chain rule gives
+\[
+ \delta\bm f=f_x\,\delta\bm x+f_u\,\delta\bm u
+  =\underbrace{(f_u-f_xG_x^{-1}G_u)}_{H}\,\delta\bm u
+ \qquad\Longrightarrow\qquad
+ \widehat{\bm f}_t=\bm f_t^0+H_t(\bm u_t-\bm u_t^0).
+\]
+\end{block}
+\small Each entry $H_{t,kj}$ gives the MW change on interface $k$ per MW change in control $j$. At each operating point we solve $G_x X=-G_u$ for $X$ and form $H_t=f_u+f_x X$.
+\src{The Jacobian includes voltage-dependent reactive support. We hold some loss shares and reactive limits fixed when computing derivatives.}
+\speak{We fix the reference angle and assume a locally nonsingular state Jacobian. The subscript on $G$ or $f$ denotes a partial derivative at the AC operating point. The term $f_u$ captures a direct effect with voltages fixed. The remaining term propagates voltage and angle changes through branch flows.
+\item We compute sensitivities in bus coordinates first. For Stage 1 we map 100 input columns to 221 controls. In Stage 2 only 23 injection buses matter for 291 units. Units at one bus thus share an active-power sensitivity column.}
+{Section 6 of the technical note. \item The project implementation uses \file{proposal.py} for the sparse solve and \file{dlr_ac.m} for the nonlinear AC check.}
+\end{frame}
+
+% 9
+\begin{frame}{How AC sensitivities enter the quadratic program}
+Let $\bm v_t=\bm u_t-\bar{\bm u}_t$. The residual against the seven NYISO P-32 flows $\bm f_t^{32}$ is
+\[
+ \widehat{\bm f}_t-\bm f_t^{32}
+ = H_t\bm v_t+
+   \underbrace{\bm f_t^0-\bm f_t^{32}+H_t(\bar{\bm u}_t-\bm u_t^0)}_{\bm b_t\ \text{(predicted residual at the prior)}} .
+\]
+\begin{block}{The interface term in the quadratic program (QP)}
+\[
+ J_{\rm flow}=\sum_t\|\bm r_t\|_2^2,
+ \qquad
+ (10\,\mathrm{MW})\,\bm r_t=H_t\bm v_t+\bm b_t .
+\]
+\small For a fixed $H_t$, each squared residual is convex because $H_t^\top H_t\succeq 0$.
+\[
+ \|H_t\bm v_t+\bm b_t\|_2^2
+ =\bm v_t^\top H_t^\top H_t\bm v_t+2\bm b_t^\top H_t\bm v_t+\|\bm b_t\|_2^2 .
+\]
+\end{block}
+\small\key{Stage 1.} The prior and AC operating point differ, so we retain the correction $H_t(\bar{\bm u}_t-\bm u_t^0)$.
+\par\smallskip
+\key{Stage 2.} Both use the Stage 1 schedule, so the correction vanishes and $\bm b_t=\bm f_t^0-\bm f_t^{32}$.
+\src{Nonlinear AC checks after Clarabel give mean absolute linearization errors of 0.024 MW in Stage 1 and 0.014 MW in Stage 2.}
+\speak{We keep each normalized residual as a QP variable with a linear equality. This preserves sparsity. A 20 MW error on one interface contributes $(20/10)^2=4$. The matrix $H_t^\top H_t$ is positive semidefinite since $\bm v^\top H_t^\top H_t\bm v=\|H_t\bm v\|_2^2$. The remaining terms penalize fuel mismatches, prior deviations, rapid changes and operating limits.
+\item Stage 1 first linearizes at a preliminary flow fit and then updates the derivatives at the first spatial solution. Stage 2 keeps its derivatives fixed when adding ramp constraints. The AC comparison covers 60,557 interface-hours per stage.}
+{\file{data/expansion_point_check.csv}, \file{data/spatial_qp.csv} and \file{data/generator_qp.csv}. \item Technical note, Sections 7 and 9--11.}
+\end{frame}
+
+% 10
+\begin{frame}{Stage 1 preserves zonal loads and regional imports}
+We adjust 166 generation blocks $\bm p_t$, 28 bus loads $\bm d_t$ and 27 external injections $\bm e_t$.
+\begin{block}{Monthly objective for $\bm u_t=(\bm p_t,\bm d_t,\bm e_t)$}
+\[
+\begin{aligned}
+ \min_{\bm u,\bm s}\quad J_{\rm flow}
+ &+\sum_t\left[
+ \left\|\frac{F_{7,t}\bm p_t-\bm y^{63}_t}{22\,{\rm MW}}\right\|_2^2
+ +\|D_t^{-1}(\bm u_t-\bar{\bm u}_t)\|_2^2+\|\bm s_t\|_2^2\right]\\
+ &+\sum\nolimits_{b,t\ {\rm adjacent}}\left(\frac{\alpha_{bt}-\alpha_{b,t-1}}{0.002}\right)^2+
+ J_{\rm boundary},\qquad \alpha_{bt}=d_{bt}/L_{zt}.
+\end{aligned}
+\]
+\end{block}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{.995\linewidth}{@{}>{\raggedright\arraybackslash}p{3.42cm}>{\raggedright\arraybackslash}X@{}}
+\key{Hard constraints} & \key{Balance equations and operating bounds}\\
+\midrule
+Hourly generation & $\sum_i p_{it}=L_t-I_t,\qquad \underline P_{it}\le p_{it}\le\overline P_{it}$, with pumping counted as negative.\\
+Zonal demand & $\sum_{b\in z}d_{bt}=L_{zt},\qquad |d_{bt}-\bar d_{bt}|\le 0.20\,\bar d_{bt}$.\\
+Regional imports & $\sum_{j\in r}(e_{jt}-\bar e_{jt})=0,\quad 0\le e_{jt}\le C_j,\quad |e_{jt}-\bar e_{jt}|\le\min(0.12C_j,400\,{\rm MW})$.\\
+Plant energy & $\sum_{t\in T_m}\sum_{i\in\mathcal G_k}(p_{it}-\bar p_{it})\Delta t=0$ for each of 43 reporting plants.\\
+Pumped storage & Both stations preserve daily cycles, storage limits and monthly totals (slide 6).\\
+\bottomrule
+\end{tabularx}}
+\src{Both QPs penalize predicted loading above 98\% of selected ratings and voltage deviations above 0.049 pu through $\bm s_t$.}
+\speak{The prior already meets each plant target. Its monthly adjustments must therefore sum to zero. The energy assigned to missing hours stays fixed. Pumping is negative before noon and generation is positive thereafter. Only generation enters the hydro fuel total.
+\item The seven fuel residuals and the prior deviations scaled by $D_t$ are soft penalties. We penalize changes in load shares, including a separate month-boundary term. The largest hourly change fell from 17.14 to 1.87 percentage points. Each regional adjustment sums to zero. Qu\'ebec stays fixed.}
+{\file{data/spatial_qp.csv}, \file{data/load.csv} and \file{data/plant_targets.csv}. \item Technical note, Sections 5 and 7--8. The project implements the equalities and bounds in \file{solve.py}.}
+\end{frame}
+
+% 11
+\begin{frame}{Stage 2 enforces unit capacity and ramp limits}
+We redispatch 287 fossil and four nuclear units while holding all other Stage 1 controls fixed.
+\begin{block}{Monthly objective relative to Stage 1 dispatch $\bm p_t^A$}
+\setlength{\belowdisplayskip}{2pt}\setlength{\abovedisplayskip}{3pt}
+\[
+\begin{aligned}
+\min_{\bm p,\bm s}\quad J_{\rm flow}
+&+\sum_t\left[
+\left\|\frac{F_4\bm p_t-\bm y^{63}_{4,t}}{22\,{\rm MW}}\right\|_2^2
++\|\bm s_t\|_2^2+\sum_i\left(\frac{p_{it}-p^A_{it}}{\sigma_i}\right)^2\right]\\
+&+\sum\nolimits_{i\in\mathcal S,t}\left(\frac{\Delta p_{it}}{\rho_i}\right)^2
++\lambda\sum\nolimits_{(g,t)\in\Omega} w_g
+\left(\frac{\sum_{i\in g}p_{it}-\widetilde p_{gt}}{\sigma_g}\right)^2 .
+\end{aligned}
+\]
+\small $\lambda$ sets the overall CEMS weight. We use \focus{$\lambda=1$}. Each $w_g$ reflects the quality of the group match.
+\end{block}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{.995\linewidth}{@{}>{\raggedright\arraybackslash}p{3.42cm}>{\raggedright\arraybackslash}X@{}}
+\key{Hard constraints} & \key{Balance equations and operating bounds}\\
+\midrule
+Hourly balance & $\sum_{i=1}^{291}(p_{it}-p^A_{it})=0$ with loads, interchange and storage fixed.\\
+Unit capacity & $\underline P_{it}\le p_{it}\le\overline P_{it}$, with tighter bounds at month boundaries.\\
+Plant energy & $\sum_{t\in T_m}\sum_{i\in\mathcal G_k}(p_{it}-p^A_{it})\Delta t=0$ for each of 22 fossil or nuclear plants.\\
+Hourly ramps & $-R^-_{it}\le\Delta p_{it}=p_{it}-p_{i,t-1}\le R^+_{it}$ for consecutive valid hours.\\
+\bottomrule
+\end{tabularx}}
+\src{The other 21 plant totals stay fixed. We smooth steam and nuclear output ($\mathcal S$) and skip ramp tests across data gaps.}
+\speak{We fix Stage 1 loads, imports, hydro, storage and renewables. PERFORM rates define the hourly limits. NRC data inform directional adjustments to reactor ramps when available capacity changes. The 22 reporting plants cover 93 adjustable units. Ramp limits tighten the capacity bounds for 134 units. The other 157 can traverse their full range in one hour. We coordinate 11 month boundaries through endpoint bounds.
+\item The four fuel categories are three fossil groups and nuclear. The set $\Omega$ covers valid observations for 166 EPA groups matching 226 fossil units. Each target estimates net output from hourly gross power and plant energy reports. We test $\lambda=0,1,9$. At zero we drop the CEMS term and keep the ramp bounds.}
+{\href{https://www.epa.gov/power-sector/power-sector-data-crosswalk}{EPA--EIA crosswalk}. \file{data/groups.csv}, \file{data/rates.csv} and \file{data/generator_qp.csv}. \item Technical note, Sections 9--10. See \file{cems_plan.py} for the treatment of nuclear availability and month boundaries.}
+\end{frame}
+
+\section{Experimental results}
+
+\begin{frame}{Interface MAE fell 81\% under a common definition}
+We applied the revised Total East and Central East definitions to the original Moses Repair solution. This changed the baseline MAE from 246.56 to 214.28 MW without changing any branch flow.
+\medskip
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.56\linewidth}
+\key{Annual interface errors (MW)}
+\par\smallskip
+\begin{tikzpicture}
+\begin{axis}[study,width=\linewidth,height=4.9cm,
+ xmin=-.55,xmax=2.55,ymin=0,ymax=320,ytick={0,100,200,300},
+ xtick={0,1,2},xticklabels={Baseline,Stage 1,Stage 2},
+ ybar=2pt,bar width=16pt,enlarge x limits=false,
+ nodes near coords,nodes near coords style={font=\scriptsize,text=ink,/pgf/number format/.cd,fixed,precision=1,fixed zerofill},
+ legend style={at={(.5,1.01)},anchor=south,legend columns=2,draw=none,font=\scriptsize,column sep=5pt}]
+\addplot+[fill=blue,draw=blue] coordinates {(0,214.2816) (1,30.53279) (2,40.65294)};
+\addplot+[fill=teal,draw=teal] coordinates {(0,276.2418) (1,58.45305) (2,63.24341)};
+\legend{MAE,RMSE}
+\end{axis}
+\end{tikzpicture}
+\end{column}
+\begin{column}{.41\linewidth}
+\key{What changed in the sums?}
+\par\smallskip
+\small Both interfaces include the PV20 export proxy. Total East also includes the eastern PJM import. Five other definitions stay fixed.
+\par\medskip
+\key{What the 81\% measures}
+\par\smallskip
+The full reconstruction cuts MAE from 214.28 to 40.65 MW. We fit the same flows that we score, so the result measures historical fit.
+\end{column}
+\end{columns}
+\src{NYISO P-32 and AC replay, 8,651 complete hours in 2025. We exclude 109 input gaps and retain all solved hours with violations.}
+\speak{This is an endpoint comparison combining modeling changes. The readout correction alone reduces annual MAE by 32.28 MW. It improves Total East while worsening Central East. Under consistent definitions the endpoint reduction is 81.03\% for MAE and 77.11\% for RMSE.
+\item We score seven signed flows at each hour. Pool squared errors before taking the root. The underlying study also held the controls fixed and removed the flow term to isolate its contribution.}
+{\file{data/scores.csv} and \file{data/p0_scores.csv}. The technical note spells out the baseline rescore and the comparison without tracking.}
+\end{frame}
+
+\begin{frame}{Winter and summer errors by interface}
+\small Each entry gives MAE / RMSE in MW. We compare the same 2,136 winter and 2,171 summer hours.
+\medskip
+\begin{center}
+\small\renewcommand{\arraystretch}{1.09}\setlength{\tabcolsep}{4.5pt}
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{\key{Winter}}&\multicolumn{2}{c}{\key{Summer}}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Interface & Baseline & Stage 2 & Baseline & Stage 2\\
+\midrule
+\SeasonRows
+\bottomrule
+\end{tabular*}
+\end{center}
+\small\key{Winter bias.} Total East averages 89 MW below NYISO and Central East 103 MW above. Their difference isolates the modeled split between branches 224 and 90.
+\src{2025 NYISO P-32 and paired AC results. Winter includes January, February and December. Summer covers June through August.}
+\speak{Winter MAE fell by more than 270 MW on each western interface under the same definition. The winter residuals have opposite signs, suggesting that the routing of the difference deserves a closer look.
+\item The summer MAE rises from 16.63 MW in Stage 1 to 33.41 MW in Stage 2. The largest increase occurs at Total East. This is the price of fitting more data. Under the same unit objective the summer SPR/DUN RMSE remains high because a few misses are large.}
+{\file{data/scores.csv}, same hours and definitions for both cases, and \file{data/stages.csv}. \item The identity is $F_{\rm TE}-F_{\rm CE}=(P_{224}^{\rm from}-P_{90}^{\rm from})/\gamma$.}
+\end{frame}
+
+\begin{frame}{Matching plant output raises the interface error}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.525\linewidth}
+\key{Bowline Point Unit 2 on June 4, 2025}
+\par\smallskip
+\begin{tikzpicture}
+\begin{axis}[study,width=\linewidth,height=5.05cm,
+ xmin=13.7,xmax=21.3,xtick={14,15,16,17,18,19,20,21},ymin=-18,ymax=585,
+ ytick={0,100,200,300,400,500},ylabel={Output (MW)},xlabel={Local hour in New York},
+ legend style={at={(0.5,1.015)},anchor=south,legend columns=3,draw=none,font=\scriptsize,
+ /tikz/every even column/.append style={column sep=3pt}}]
+\addplot[color=muted,mark=square*,mark size=1.3pt,dashed,thick] table[x=hour,y=curve_link,col sep=comma]{data/bowline.csv};
+\addplot[color=blue,mark=*,mark size=1.4pt,very thick] table[x=hour,y=cems,col sep=comma]{data/bowline.csv};
+\addplot[color=teal,mark=triangle*,mark size=1.8pt,thick] table[x=hour,y=proxy,col sep=comma]{data/bowline.csv};
+\legend{Stage 1,Stage 2,EPA proxy}
+\end{axis}
+\end{tikzpicture}
+\end{column}
+\begin{column}{.445\linewidth}
+\key{Annual MAE by CEMS weight $\lambda$}
+\par\smallskip
+{\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.23}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Weight & Flows (MW) & EPA fit (MW)\\
+\midrule
+$\lambda=0$ &30.04 &36.67\\
+\focus{$\lambda=1$} &\focus{40.65}&\focus{21.27}\\
+$\lambda=9$ &60.07 &11.08\\
+\bottomrule
+\end{tabular*}}
+\par\medskip
+\small All three runs use the same ramp limits. From Stage 1 to Stage 2 ($\lambda=1$), jumps fell from \focus{108 to 13} and reversals from \focus{176 to 29}.
+\end{column}
+\end{columns}
+\small A jump is a change of at least 300 MW in one fossil unit. A reversal requires two successive changes of at least 100 MW in opposite directions on the same unit.
+\src{NYISO P-32 and 302,002 positive group-hours with numeric EPA reports. Event counts use 8,568 pairs and 8,486 three-hour windows.}
+\speak{All three weight cases freeze the same controls and vary only the CEMS penalty. The ramp-only model has zero 300 MW jumps and 39 reversals. Hence the change from Stage 1 includes both smoothing and generation data. The load shares stay unchanged.
+\item For Bowline at 16:00, 17:00 and 18:00, EPA gross power was 559, 562 and 560 MW. Net proxies were 512, 515 and 513 MW. The CEMS solution gave 407, 497 and 415 MW. The proxy is a soft target and actual net output remains unknown.}
+{\file{data/bowline.csv}, \file{data/examples.csv} and \file{data/stages.csv}. Generation scores count fully numeric, positive groups. Flow scores include 60,557 interface-hours.}
+\end{frame}
+
+\begin{frame}{Can the reconstruction support line-rating studies?}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\key{What the AC checks establish}
+\par\smallskip
+All 8,651 hourly solutions converged. \focus{8,434 (97.49\%)} passed the operating checks with bounded generator voltage response and eight equivalent shunts.
+\par\medskip
+All 217 failures occurred during summer peak demand. In 197 of those hours, only external equipment exceeded thermal limits.
+\end{column}
+\begin{column}{.48\linewidth}
+\key{What still needs validation}
+\par\smallskip
+Stage 2 assigns 6.05 TWh to groups reporting zero operating time. The soft target allows this because the model lacks explicit unit commitment.
+\par\medskip
+Two dispatches can match the seven flows yet disagree on a line's current. That uncertainty affects dynamic line rating (DLR) studies.
+\end{column}
+\end{columns}
+\medskip
+\begin{block}{Proposed paper question}
+Do plant records narrow the range of line currents consistent with public observations? Test on withheld data before comparing DLR decisions.
+\end{block}
+\src{Stage 2 operating checks and EPA fit audit. Neither steady-state feasibility nor agreement with aggregate data validates line currents.}
+\speak{The generator controller and equivalent shunt capacities are modeling assumptions. The three voltage failures overlap thermal failures. We solve every case before screening it.
+\item Compare ramp-constrained runs with weights zero and one. In 93 jointly passing hours, all seven flows agree within 25 MW with each other and individually with NYISO. The 95th percentile of the absolute Rotterdam--Albany current gap is 146 A. This measures model sensitivity.}
+{\file{data/operation.csv}, \file{data/cems_fit.csv} and \file{data/paired_current.csv}. \item A leakage-free test must also rebuild the earlier priors. See the final section of the technical note.}
+\end{frame}
+\end{document}
