@@ -1,0 +1,41 @@
+{
+  "provider": "ECMWF ERA5 via Open-Meteo Historical Weather API",
+  "docs": "https://open-meteo.com/en/docs/historical-weather-api",
+  "attribution": "https://open-meteo.com/",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "clock": "2025-01-01 05:00 UTC to 2026-01-01 05:00 UTC exclusive. Hour starts. GHI preceding-hour average sampled at the end.",
+  "variables": "44 x 8760. temp Celsius, wind m/s at 10 m, wdir meteorological from degrees clockwise from north, ghi W/m2. Temperature and wind vectors averaged across hour boundaries.",
+  "geometry": "Parent chord endpoints and arithmetic midpoint. Nearest quarter-degree grid. Not a span survey or conductor-height measurement.",
+  "points": "latitude and longitude degrees. grid_index gives zero-based grid IDs for from / midpoint / to in that order. bearing clockwise from north in degrees.",
+  "requests": [
+    {
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=40.5,40.75,40.75,41,41.25,41.25,41.25,41.5,41.75,41.75,41.75,42,42,42,42,42,42,42.25,42.25,42.25&longitude=-74.25,-73.75,-73.5,-73.75,-74.25,-74,-73.75,-73.75,-76.25,-73.75,-73.5,-77,-76.5,-76,-75.75,-75.5,-73.75,-79.25,-77.5,-75.25&start_date=2025-01-01&end_date=2026-01-01&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,shortwave_radiation&models=era5&wind_speed_unit=ms&cell_selection=nearest&elevation=nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan&timezone=GMT",
+      "sha256": "0c4e883abbd53381472b82ea7b12ab400d2509c852ebb027bf0731bc2dfa5703",
+      "n": 20
+    },
+    {
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=42.25,42.25,42.5,42.5,42.5,42.5,42.5,42.5,42.75,42.75,42.75,42.75,42.75,43,43,43,43,43.25,43.25,43.25&longitude=-75,-73.75,-79.25,-78,-77.75,-75,-74.5,-74,-79.25,-78.75,-78.25,-74.5,-74,-79,-78.25,-75.75,-75.25,-78.75,-78.5,-77.5&start_date=2025-01-01&end_date=2026-01-01&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,shortwave_radiation&models=era5&wind_speed_unit=ms&cell_selection=nearest&elevation=nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan&timezone=GMT",
+      "sha256": "0d56f5fe26e543d3b9a3b7dac6ed1e507afe79f0de2320b89068ea04ca25ca5c",
+      "n": 20
+    },
+    {
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=43.25,43.25,44,44.75&longitude=-77,-76.25,-75,-74.75&start_date=2025-01-01&end_date=2026-01-01&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,shortwave_radiation&models=era5&wind_speed_unit=ms&cell_selection=nearest&elevation=nan,nan,nan,nan&timezone=GMT",
+      "sha256": "a47150a767dadf496e2b972fdde5d38f61c75e9df8f0b6277ee5b7a682c16957",
+      "n": 4
+    }
+  ],
+  "input_sha256": {
+    "output/nygrid_2025_dlr_relaxed_20261216/research/static/overhead_inventory.csv": "c545c68dc5ddefa5503ac3daa5c95c12c33762a15a09338e2f7f2e82550c12a5",
+    "output/nygrid_2025_downstate/geography/bus_geographic_register.csv": "7aaedd8f68e6c1a9d2c13cf19158abe604a57c669ef1c3aa7e07df2e33476973",
+    "output/nygrid_2025_joint_energy_20261216/data/schedule.npz": "671da4433a0ce5e61d403b6571e7f216f06d2e87b77cb52a7fa15c53ecfa1283",
+    "output/nygrid_2025_moses_repair/delivery/structure_inputs/may21_thermal_eligibility.csv": "bb768e64482637916fecde3db1334367ba070b8b17e79806e229c502bacd1375",
+    "output/nygrid_2025_moses_repair/delivery/structure_inputs/may30_thermal_eligibility.csv": "447d0431dd017d70395f5fee8d2e6c3e74c09527a9d157ce082e15493568f4a2",
+    "output/nygrid_2025_moses_repair/delivery/structure_inputs/post_dover_thermal_eligibility.csv": "6c4687fae130855d4a66bb98856d4edf76c5026fa729b61c63aead228ce5cd66",
+    "output/nygrid_2025_moses_repair/delivery/structure_inputs/pre_may_thermal_eligibility.csv": "a74d9057d5b1d17f0c3a4697f02290cba108bc94df6d937e3d1a578ba8a9f2d3"
+  },
+  "output_sha256": {
+    "weather.npz": "af4c2e4e48318502818658eb3f6d7f1954d5e0fc89584ec5faaa13c9e00927fc",
+    "weather_parents.csv": "89c4416a1e0860068c293fb6a1b54d6c4534e20176e6b77f204382c0163cab6c",
+    "weather_cells.csv": "0deeaff681a4bf6a587811219f91a5fb4a2924d733964158ff40a1f158a7d140"
+  }
+}
